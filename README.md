@@ -17,28 +17,29 @@ The project is inspired by Celestial Blossom, a VR experience co-authored by Pro
 
 - `requestAnimationFrame` drives the animation, and all motion is computed from elapsed time.
 - Each tree grows in stages: first the trunk, then each pair of child branches once their parent reaches full length. A branch grows from its base toward its tip by lengthening its mesh.
-- Blossoms appear at the outermost tips once those branches finish growing, and they gradually brighten.
+- Blossoms appear at the outermost tips once those branches finish growing, and they gradually brighten. Mature trees shed glowing petals that drift in the wind and fade after landing.
 - Wind is a small time-varying rotation at each branch's base. Its amplitude and phase depend on the branching level, so the trunk barely moves and the outer branches sway the most. Because the rotation is part of each branch's local transform, a swaying branch carries its descendants, which add their own smaller sway. A wind strength slider scales the motion for the whole garden.
 
 ### 1.3 Camera and user interaction
 
-- Dragging orbits the camera around the garden.
-- A click is turned into a ray in world space with the inverse of the view-projection matrix. If the ray passes through a tree's bounding box, the nearest such tree is selected. Otherwise, the point where the ray meets the ground becomes the spot for a new tree.
+- Drag to orbit and scroll to zoom. **Top view** moves the camera above the garden. **Garden view** returns it to its starting elevation and distance.
+- Click a tree to select it. If trees overlap, the click selects the nearest bounding box along the viewing ray. Click open ground inside the garden to plant. The bench at the center stays clear.
 - A small movement threshold tells clicks from drags, so orbiting never plants a tree by accident.
 - The branch angle slider changes the selected tree's branch rotations in place. The depth slider rebuilds the selected tree's hierarchy at the same ground position, and the tree grows again from the trunk. New trees are planted with the current slider values.
+- **Remove selected** takes out the selected tree. **Remove all** clears every tree. **Save card** downloads the current canvas view as `cherry-blossom-card.png`.
 
 ### 1.4 Rendering
 
 - The vertex shader transforms each vertex to clip space and passes its world-space normal to the fragment shader. The fragment shader combines ambient light with one directional "moonlight" diffuse light, so the branches read clearly against the dark sky.
 - Blossoms use an emissive color whose brightness rises as they appear.
 - A depth buffer makes branches and blossoms hide one another correctly from any camera angle.
-- The garden uses a nighttime palette, a softly lit ground and warm cherry blossom colors.
+- Ground flowers and tufts of glowing grass grow around each tree. A white ring marks the selected tree. Blossom and falling-petal colors cycle through a palette of 12 colors by tree ID.
 
 ### 1.5 Scope and deployment
 
-- One garden scene, up to three trees, and at most five branching levels per tree.
-- The team will publish the project on GitHub Pages. The link should open directly to the running scene.
-- Live link pending. After the integrated garden passes the planting, selection, orbit and slider checks in section 9, Member 4 will add the verified URL here.
+The garden opens with one tree growing behind the bench. It holds up to 25 trees, each with one to five branching levels above the trunk. At capacity, clicking open ground shows a garden-full notice. Remove a tree to plant another.
+
+[Open the live garden on GitHub Pages](https://manjil007.github.io/Cherry_Blossom-/)
 
 ## 2. Team members and their files
 
@@ -46,9 +47,9 @@ The work is split into four parts of similar size. Each part centers on one grap
 
 | Member | Name | Role | Files |
 | --- | --- | --- | --- |
-| Member 1 | (add name) | Geometry and hierarchy | transforms.js, models.js, tree.js |
-| Member 2 | (add name) | Growth, wind and controls | animation.js, ui.js, main.js, index.html |
-| Member 3 | (add name) | Camera and interaction | camera.js, picking.js, input.js |
+| Member 1 | [@ceciliaquinto](https://github.com/ceciliaquinto) | Geometry and hierarchy | transforms.js, models.js, tree.js |
+| Member 2 | [@emirueth](https://github.com/emirueth) | Growth, wind and controls | animation.js, ui.js, main.js, index.html, bench.js, flowers.js |
+| Member 3 | [@manjil007](https://github.com/manjil007) | Camera and interaction | camera.js, picking.js, input.js |
 | Member 4 | [@elliejeanjohn](https://github.com/elliejeanjohn) | Rendering and deployment | shaders.js, renderer.js, README.md |
 
 What each file does (the scripts are listed in the order the page loads them):
@@ -59,15 +60,17 @@ What each file does (the scripts are listed in the order the page loads them):
 | transforms.js | Member 1 | Matrix and vector math used by every file |
 | models.js | Member 1 | The tapered cylinder and sphere meshes |
 | tree.js | Member 1 | Recursive branch hierarchy and world matrices |
-| animation.js | Member 2 | Growth timing, blossom brightness, wind sway |
+| bench.js | Member 2 | Bench geometry, placement and picking bounds |
+| animation.js | Member 2 | Growth timing, blossom brightness, wind sway and falling petals |
+| flowers.js | Member 2 | Ground flowers, glowing grass and their meshes |
 | camera.js | Member 3 | Orbit camera, view and projection matrices |
 | picking.js | Member 3 | Click rays, bounding boxes, ray tests |
 | shaders.js | Member 4 | GLSL source of the vertex and fragment shaders |
 | renderer.js | Member 4 | WebGL setup, and drawing the scene every frame |
-| ui.js | Member 2 | Sliders, readouts, status line, notices |
-| input.js | Member 3 | Mouse clicks and drags, planting, selecting |
+| ui.js | Member 2 | Sliders, readouts, removal buttons, status line and notices |
+| input.js | Member 3 | Mouse input, planting, selection, top-view toggle and PNG export |
 | main.js | Member 2 | Shared state, startup, animation loop |
-| README.md | Member 4 | This guide, later the final project README |
+| README.md | Member 4 | Project guide, team conventions and deployment checks |
 
 ## 3. Responsibilities: high level
 
@@ -111,8 +114,8 @@ Draws everything and publishes it.
 
 - The shaders: the vertex shader (clip space and normals) and the fragment shader (ambient, diffuse and emissive light).
 - WebGL setup: the context, the shader program, vertex buffers and vertex arrays for the meshes, and the depth test.
-- Drawing: each branch with its draw-time scaling, rounded joints, glowing blossoms, the ground, a marker for the selected tree, and the night colors.
-- Publishing on GitHub Pages, testing the live site, and turning this guide into the final README.
+- Draw each branch at its current length, cap its tip with a rounded joint, and light its blossoms as they open. Render the ground, bench, flowers, grass, falling petals and selection ring.
+- Maintain the GitHub Pages link, verify the public garden after releases, and keep the shared guide current.
 
 Done when: the branches are clearly lit from every camera angle, the blossoms glow and brighten, nearer branches hide farther ones, and the GitHub Pages link opens straight to the working scene.
 
@@ -206,14 +209,15 @@ The functions below define the interfaces between members' files. Keep the names
 
 **renderer.js**
 
-- `initRenderer(canvas)` gets the WebGL 2 context, builds the shader program (`compileShader`, `createProgram`), uploads the meshes (`createMesh` with `createTaperedCylinder(TREE_SETTINGS.radiusRatio, 16)`, `createSphere(12, 16)` and `createGroundMesh()`), enables the depth test and sets the light uniforms. main.js calls it at startup.
-- `drawScene(garden, camera)` matches the drawing buffer to the canvas size and display density, clears color and depth, and gets the view-projection from `getViewProjection`. It draws the ground, every tree, and a narrow ring just above the selected tree's base. main.js calls it every frame.
-- `drawTree(tree)` draws each growing branch's cylinder with `model = branch.world * scale(radius, length * growth, radius)` and places a joint sphere at `getBranchTip(branch)`. Leaves with positive `bloom` get a blossom there. Its radius and emitted light increase with `bloom`, using the tree's color from `BLOSSOM_COLORS[tree.id - 1]`.
+- `initRenderer(canvas)` gets the WebGL 2 context or shows a visible notice if the browser cannot provide one. At startup it compiles and links the shaders, uploads the reusable meshes, enables depth testing and back-face culling, and sets the light uniforms.
+- `drawScene(garden, camera)` matches the drawing buffer to the canvas size and display density, clears color and depth, and gets the view-projection from `getViewProjection`. It draws the ground and grass glow, bench, trees with their flowers and grass, falling petals, and a white ring at the selected tree's base.
+- `drawTree(tree)` draws each growing branch's cylinder with `model = branch.world * scale(radius, length * growth, radius)` and places a joint sphere at `getBranchTip(branch)`. Leaves with positive `bloom` get a blossom there. Its radius and emitted light increase with `bloom`. Tree IDs cycle through `BLOSSOM_COLORS` using `(tree.id - 1) % BLOSSOM_COLORS.length`.
+- `drawPetals(petals)` draws each falling petal as a flattened sphere using the color of its source tree.
 - `normalMatrix(model)` returns the inverse transpose of the upper-left 3x3. It is needed because the cylinders are scaled non-uniformly.
 
 **README.md and deployment**
 
-- Publish the site on GitHub Pages (section 9), add the live link to section 1.5, and test the live site.
+- Section 1.5 links to the deployed garden. Follow section 9 to verify each release.
 
 ## 5. How the code connects
 
@@ -224,16 +228,18 @@ index.html loads the scripts in this order, and main.js must stay last:
 1. transforms.js (Member 1)
 2. models.js (Member 1)
 3. tree.js (Member 1)
-4. animation.js (Member 2)
-5. camera.js (Member 3)
-6. picking.js (Member 3)
-7. shaders.js (Member 4)
-8. renderer.js (Member 4)
-9. ui.js (Member 2)
-10. input.js (Member 3)
-11. main.js (Member 2)
+4. bench.js (Member 2)
+5. animation.js (Member 2)
+6. flowers.js (Member 2)
+7. camera.js (Member 3)
+8. picking.js (Member 3)
+9. shaders.js (Member 4)
+10. renderer.js (Member 4)
+11. ui.js (Member 2)
+12. input.js (Member 3)
+13. main.js (Member 2)
 
-At their top level, files 1 to 10 only define constants and functions. Their functions call one another later, after every file has loaded. Only main.js calls other files' functions while the page loads, which is why it comes last.
+The scripts share one global scope. The math helpers load first, and main.js starts the garden after all its dependencies have loaded.
 
 ### 5.2 Shared objects
 
@@ -241,7 +247,7 @@ The tree and branch objects are created in tree.js. The comments say which file 
 
 ```js
 tree = {
-  id,            // 1, 2 or 3, shown in the panel              input.js (Member 3)
+  id,            // lowest free ID from 1 to 25, shown in the panel   input.js (Member 3)
   position,      // [x, 0, z], the trunk's base on the ground   tree.js (Member 1)
   depth,         // branching levels above the trunk, 1 to 5    tree.js
   branchAngle,   // radians                                     tree.js
@@ -264,23 +270,24 @@ branch = {
 }
 
 garden = {                  // defined in main.js (Member 2)
-  trees,                    // planted trees; input.js adds them
+  trees,                    // input.js plants trees and ui.js removes them
   selected,                 // the selected tree or null; input.js sets it
   time,                     // scene clock in seconds; main.js advances it
-  windStrength              // 0 to 1; ui.js sets it from the wind slider
+  windStrength,             // 0 to 1; ui.js sets it from the wind slider
+  petals                    // falling petals updated by animation.js and drawn by renderer.js
 }
 
 camera = { target, azimuth, elevation, distance, fov, near, far }   // camera.js (Member 3)
 ```
 
-Until animation.js is written, every branch defaults to growth 1, bloom 1 and no sway, so the other members can draw and click full-grown, motionless trees early.
+When a tree is planted or rebuilt, `scheduleGrowth(tree)` sets its branches' growth and bloom to zero. The trunk starts first. Each child starts when its parent finishes.
 
 ### 5.3 Startup (main.js)
 
 1. `initRenderer(canvas)`: the WebGL context, shaders and meshes (Member 4)
-2. `initUI()`: the slider listeners (Member 2)
-3. `initInput(canvas)`: the mouse listeners (Member 3)
-4. `plantTree([0, 0, 0])`: the opening tree (Member 3). It calls `createTree` (Member 1), which calls `scheduleGrowth` (Member 2). Then `selectTree` calls `showSelectedTree` (Member 2).
+2. `initUI()` connects the sliders and removal buttons (Member 2).
+3. `initInput(canvas)` connects the pointer, scroll, top-view and save-card controls (Member 3).
+4. `plantTree([-1.3, 0, -2.25])` plants the opening tree behind the bench. It calls `createTree` (Member 1), which calls `scheduleGrowth` (Member 2). Then `selectTree` calls `showSelectedTree` to update the panel.
 5. `requestAnimationFrame(frame)`: starts the loop
 
 ### 5.4 Every frame (main.js)
@@ -290,8 +297,11 @@ Until animation.js is written, every branch defaults to growth 1, bloom 1 and no
 for (const tree of garden.trees) {
   updateAnimation(tree, garden.time, garden.windStrength);  // Member 2: growth, bloom, sway
   updateWorldMatrices(tree);                                // Member 1: parent x local, no scaling
+  updateFlowers(tree, garden.time, garden.windStrength);
+  updateGrass(tree, garden.time, garden.windStrength);
   updateBounds(tree);                                       // Member 3: box for picking
 }
+updatePetals(garden, step);                                 // step is this frame's elapsed seconds
 drawScene(garden, camera);                                  // Member 4
 ```
 
@@ -303,8 +313,8 @@ A press that ends without becoming a drag calls `handleClick(x, y)`:
 
 1. `screenToRay(x, y, width, height, getViewProjection(width / height))` makes the ray (Member 3, using camera.js).
 2. `pickTree(ray, garden.trees)` looks for the nearest tree whose box the ray enters. If it finds one, `selectTree(tree)` selects it and `showSelectedTree(tree)` (Member 2) updates the panel.
-3. Otherwise, if three trees are already planted, `showNotice(...)` (Member 2) says the garden is full.
-4. Otherwise, `intersectRayGround(ray)` finds the spot. Inside the garden, `plantTree(point)` calls `createTree(point, depth, branchAngle, garden.time)` (Member 1) with the values from `getUISettings()` (Member 2). Outside it, `showNotice(...)` asks for a click inside the garden.
+3. A hit on the bench shows a notice. On open ground, if 25 trees are already planted, `showNotice(...)` says the garden is full.
+4. With space available, `intersectRayGround(ray)` finds the spot. A point inside the planting radius and clear of the bench goes to `plantTree(point)`, which uses the current slider settings. Other clicks show a notice.
 
 ### 5.6 Moving a slider (ui.js)
 
@@ -323,15 +333,19 @@ A press that ends without becoming a drag calls `handleClick(x, y)`:
 | getBranchTip | tree.js (Member 1) | picking.js, renderer.js |
 | createTaperedCylinder, createSphere | models.js (Member 1) | renderer.js: initRenderer |
 | scheduleGrowth | animation.js (Member 2) | tree.js: buildBranches |
-| updateAnimation | animation.js (Member 2) | main.js: frame |
+| updateAnimation, updatePetals | animation.js (Member 2) | main.js: frame |
+| updateFlowers, updateGrass | flowers.js (Member 2) | main.js: frame |
+| getBenchParts | bench.js (Member 2) | renderer.js: drawScene |
+| getBenchBounds | bench.js (Member 2) | input.js, flowers.js |
 | initUI | ui.js (Member 2) | main.js: startup |
 | getUISettings, showSelectedTree, showNotice | ui.js (Member 2) | input.js |
 | getViewProjection | camera.js (Member 3) | renderer.js, input.js |
-| orbitCamera, zoomCamera | camera.js (Member 3) | input.js |
+| orbitCamera, zoomCamera, toggleTopView | camera.js (Member 3) | input.js |
 | screenToRay, pickTree, intersectRayGround | picking.js (Member 3) | input.js: handleClick |
 | updateBounds | picking.js (Member 3) | main.js: frame |
 | initInput, plantTree | input.js (Member 3) | main.js: startup |
-| initRenderer, drawScene | renderer.js (Member 4) | main.js |
+| initRenderer | renderer.js (Member 4) | main.js: startup |
+| drawScene | renderer.js (Member 4) | main.js: frame, input.js: Save card |
 | VERTEX_SHADER, FRAGMENT_SHADER | shaders.js (Member 4) | renderer.js: initRenderer |
 
 ## 6. Team rules and conventions
@@ -347,12 +361,12 @@ A press that ends without becoming a drag calls `handleClick(x, y)`:
 
 1. **A trunk on screen.** Everyone has a piece: the math, the cylinder and a trunk-only tree (Member 1), the clock in the loop (Member 2), a fixed camera with `perspective` and `lookAt` (Member 3), and the shader program and `drawScene` (Member 4).
 2. **One tree that grows, sways and responds to the sliders.** This is the first milestone in our proposal.
-3. **Planting, selecting and orbiting** with up to three trees.
+3. **Planting, selecting and orbiting** with up to 25 trees.
 4. **Finishing:** cherry blossom colors, lighting polish, deployment to GitHub Pages, testing the live site, and the final README.
 
 ## 8. Running the project and working with Git
 
-**Run it.** Open `index.html` in a browser with WebGL 2 enabled. No server or build step is needed. The page should load with the control panel and a clean browser console. A visible opening tree requires the geometry, transforms, camera and planting code to be integrated. The animation and UI code drive its growth and the sliders.
+**Run it locally.** Open `index.html` in a browser with WebGL 2 enabled. No server or build step is needed. The control panel opens with Tree 1 selected as it starts growing behind the bench. If the browser cannot provide WebGL 2, the page displays a notice.
 
 **Work on your part.** Use your own branch and your own GitHub account, so the repository's Insights → Contributors page shows everyone's work.
 
@@ -379,8 +393,10 @@ git merge master
 
 1. On GitHub, open the repository's **Settings → Pages**.
 2. Under **Build and deployment**, choose **Deploy from a branch**, select the **master** branch and the **/ (root)** folder, and save.
-3. Wait for the Pages deployment to succeed. Open the URL shown in **Settings → Pages** in a fresh browser tab.
-4. Watch the opening tree grow and its blossoms brighten. Plant two more trees, click to switch the selection ring, and confirm a fourth planting shows the limit notice. Orbit across overlapping branches to check lighting and depth. Dragging should leave the tree count unchanged.
-5. Check each slider. Branch angle reshapes the selected tree, depth regrows it in place, and wind ranges from still to visible sway. Resize the window, pick a tree again, and check the console for errors. Add the verified URL to section 1.5 through a reviewed pull request.
+3. After the Pages deployment succeeds, follow the link in section 1.5 in a fresh browser tab. Watch the opening tree grow behind the bench, its blossoms brighten, and petals start to fall. Look for flowers and glowing grass at the tree's base.
+4. Plant on open ground, switch trees, and check that the ring follows the selection. Click the bench and confirm it stays clear. Drag to orbit across overlapping branches and scroll to zoom. Nearer branches should hide farther ones, and orbiting should preserve the tree count.
+5. Move all three sliders. Angle reshapes the selected tree, depth regrows it in place, and wind ranges from still to visible sway. Resize the window and select a tree again. Toggle **Top view** and **Garden view**, then use **Save card** and open the downloaded PNG.
+6. Fill the garden to 25 trees and try a 26th planting on open ground. Confirm that the count stays at 25 and the garden-full notice appears. Use **Remove selected**, plant again, then use **Remove all** and check that the count reaches zero.
+7. Check the browser console for errors. Reload with WebGL 2 disabled and confirm that the WebGL 2 notice is readable on the page. Restore WebGL 2 and reload to return to the garden.
 
 On a free GitHub account, Pages needs a public repository.

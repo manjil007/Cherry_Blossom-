@@ -76,7 +76,9 @@ function initRenderer(canvas) {
   const gl = canvas.getContext("webgl2");
   renderer.gl = gl;
   if (!gl) {
-    document.getElementById("notice").textContent = "This garden needs a browser with WebGL 2 enabled.";
+    const notice = document.getElementById("notice");
+    notice.textContent = "This garden needs a browser with WebGL 2 enabled.";
+    notice.classList.add("visible");
     return;
   }
 
