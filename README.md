@@ -104,9 +104,9 @@ Lets users look around the garden and act on it.
 - The orbit camera: view and projection matrices, drag to orbit, and optionally scroll to zoom.
 - Click picking: a pixel becomes a world-space ray through the inverse view-projection matrix, and the ray is tested against bounding boxes and the ground.
 - Each tree's bounding box, kept up to date every frame.
-- Mouse handling: telling clicks from drags, selecting the nearest tree, planting on the ground, and the three-tree limit.
+- Mouse handling: telling clicks from drags, selecting the nearest tree, planting on the ground, and the 25 tree limit.
 
-Done when: dragging orbits smoothly and never plants a tree, clicking a tree selects it (the nearest one when trees overlap), clicking open ground plants a tree exactly there, and a fourth tree is refused with a message.
+Done when: dragging orbits smoothly and never plants a tree, clicking a tree selects it (the nearest one when trees overlap), clicking open ground plants a tree exactly there, and a 26th tree is refused with a message.
 
 ### Member 4: Rendering and deployment
 
