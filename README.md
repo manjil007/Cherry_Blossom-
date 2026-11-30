@@ -197,7 +197,7 @@ The functions below define the interfaces between members' files. Keep the names
 
 - `initInput(canvas)` attaches the pointer listeners. A press that moves less than `DRAG_THRESHOLD` pixels is a click; a longer one is a drag that calls `orbitCamera`. main.js calls it at startup.
 - `handleClick(x, y)` selects the nearest tree under the cursor, plants a tree on open ground inside `GARDEN_RADIUS`, or shows a notice when the garden is full or the click is outside it.
-- `plantTree(position)` creates a tree with `createTree`, using the slider values from `getUISettings()` and `garden.time`. It gives the tree the next free id (1 to 3), adds it to `garden.trees` and selects it. main.js calls it once at startup.
+- `plantTree(position)` creates a tree with `createTree`, using the slider values from `getUISettings()` and `garden.time`. It gives the tree the next free id (1 to 25), adds it to `garden.trees` and selects it. main.js calls it once at startup.
 - `selectTree(tree)` sets `garden.selected` and calls `showSelectedTree`.
 
 ### Member 4: Rendering and deployment
