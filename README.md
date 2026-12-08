@@ -1,6 +1,6 @@
 # Cherry Blossom
 
-Our final project for CS 512. It is a night garden where you plant cherry blossom trees and watch them grow. We made it with JavaScript and WebGL 2, without libraries.
+An interactive 3D night garden developed as a final project for CS 512 – Computer Graphics. You plant cherry blossom trees and watch them grow. We made it with JavaScript and WebGL 2, without libraries.
 
 Try it here: https://manjil007.github.io/Cherry_Blossom-/
 
@@ -18,6 +18,12 @@ When the page opens, one tree starts growing behind the bench.
 - **Save card** downloads a picture of your garden.
 - **Remove selected** and **Remove all** take trees away.
 
-## How the tree works
+## Technical Implementation
 
-Every branch splits into two smaller branches until it reaches the depth you chose. Each new branch is 74% as long and 70% as thick as the one before it, and the last ones get the blossoms. Each branch is attached to its parent, so when the parent moves, the branch moves too.
+**Recursive tree generation.** Every branch splits into two smaller branches until it reaches the depth you chose. Each new branch is 74% as long and 70% as thick as the one before it, and the last ones get the blossoms.
+
+**Hierarchical modeling.** Each branch is attached to its parent, so when the parent moves, the branch moves too.
+
+**Animation.** The trees grow branch by branch, sway in the wind and drop petals.
+
+**Camera, picking and lighting.** You can orbit around the garden. A click sends a ray from the mouse to find a tree or the ground. The scene is lit like moonlight, and the blossoms glow.
