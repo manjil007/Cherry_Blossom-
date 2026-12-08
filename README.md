@@ -1,6 +1,6 @@
 # Cherry Blossom
 
-An interactive 3D night garden developed as a final project for CS 512 – Computer Graphics. You plant cherry blossom trees and watch them grow. We made it with JavaScript and WebGL 2, without libraries.
+An interactive 3D night garden developed as a final project for CS 512. You plant cherry blossom trees and watch them grow. We made it with JavaScript and WebGL 2, without libraries.
 
 Try it here: https://manjil007.github.io/Cherry_Blossom-/
 
